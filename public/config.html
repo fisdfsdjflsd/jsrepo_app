@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuration - ESP32 Tank Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .back-link {
+            display: inline-block;
+            color: white;
+            text-decoration: none;
+            margin-bottom: 20px;
+            opacity: 0.9;
+            transition: opacity 0.3s;
+        }
+        
+        .back-link:hover {
+            opacity: 1;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+        
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .config-item {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .config-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .config-value {
+            font-size: 1.8rem;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .config-unit {
+            font-size: 0.9rem;
+            color: #999;
+            margin-left: 5px;
+        }
+        
+        .timestamp {
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-top: 30px;
+            border-radius: 4px;
+        }
+        
+        .info-box h3 {
+            color: #1976D2;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .info-box p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Home</a>
+        
+        <header>
+            <h1>⚙️ PID Configuration</h1>
+        </header>
+        
+        <div class="card">
+            <div id="status" class="status loading">Loading configuration...</div>
+            
+            <div id="config-content" style="display: none;">
+                <div class="config-grid">
+                    <div class="config-item">
+                        <div class="config-label">Kp (Proportional)</div>
+                        <div class="config-value" id="kp-value">-</div>
+                    </div>
+                    <div class="config-item">
+                        <div class="config-label">Ki (Integral)</div>
+                        <div class="config-value" id="ki-value">-</div>
+                    </div>
+                    <div class="config-item">
+                        <div class="config-label">Kd (Derivative)</div>
+                        <div class="config-value" id="kd-value">-</div>
+                    </div>
+                    <div class="config-item">
+                        <div class="config-label">T_LAG</div>
+                        <div class="config-value" id="tlag-value">-</div>
+                        <span class="config-unit">ms</span>
+                    </div>
+                </div>
+                
+                <div class="timestamp">
+                    <strong>Last Updated:</strong> <span id="timestamp">-</span>
+                </div>
+                
+                <div style="text-align: center;">
+                    <button class="btn" onclick="loadConfig()">🔄 Refresh</button>
+                </div>
+                
+                <div class="info-box">
+                    <h3>About PID Parameters</h3>
+                    <p><strong>Kp (Proportional):</strong> Controls immediate response to error. Higher values = faster response but may overshoot.</p>
+                    <p><strong>Ki (Integral):</strong> Eliminates steady-state error. Accumulates error over time.</p>
+                    <p><strong>Kd (Derivative):</strong> Reduces overshoot and oscillation. Predicts future error based on rate of change.</p>
+                    <p><strong>T_LAG:</strong> Communication lag time between tanks in milliseconds.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        async function loadConfig() {
+            const statusEl = document.getElementById('status');
+            const contentEl = document.getElementById('config-content');
+            
+            statusEl.className = 'status loading';
+            statusEl.textContent = 'Loading configuration...';
+            contentEl.style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                
+                if (data.message) {
+                    // No configuration found
+                    statusEl.className = 'status error';
+                    statusEl.textContent = 'No configuration found. ESP32 has not sent startup data yet.';
+                } else {
+                    // Configuration found
+                    document.getElementById('kp-value').textContent = data.kp.toFixed(4);
+                    document.getElementById('ki-value').textContent = data.ki.toFixed(4);
+                    document.getElementById('kd-value').textContent = data.kd.toFixed(4);
+                    document.getElementById('tlag-value').textContent = data.t_lag;
+                    
+                    const timestamp = new Date(data.timestamp);
+                    document.getElementById('timestamp').textContent = timestamp.toLocaleString();
+                    
+                    statusEl.className = 'status success';
+                    statusEl.textContent = '✓ Configuration loaded successfully';
+                    contentEl.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading config:', error);
+                statusEl.className = 'status error';
+                statusEl.textContent = '✗ Error loading configuration: ' + error.message;
+            }
+        }
+        
+        // Load on page load
+        loadConfig();
+        
+        // Auto-refresh every 30 seconds
+        setInterval(loadConfig, 30000);
+    </script>
+</body>
+</html>
